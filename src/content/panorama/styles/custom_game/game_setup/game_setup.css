@@ -1845,7 +1845,6 @@ Button:enabled:hover {
 }
 
 .pickingPhaseAttr.selectedAttribute {
-
 }
 
 .pickingPhaseAttr Label {
@@ -2738,7 +2737,6 @@ Button:enabled:hover {
 }
 
 .veryBasicVoting #optionVoting {
-
 }
 
 .phase_option_voting_selected #optionVoting {
@@ -3210,6 +3208,15 @@ Button:enabled:hover {
 	margin-left: -10px;
 }
 
+#importAndExportEntry {
+	width: 180px;
+	height: 35px;
+	font-size: 14px;
+	text-overflow: clip;
+	margin-left: 10px;
+	margin-right: 4px;
+}
+
 #optionButtons {
 	width: 100%;
 	height: 80px;
@@ -3513,7 +3520,9 @@ Button:enabled:hover {
 	visibility: visible;
 }
 
-.player_has_host_privileges.phase_option_selection.disallow_custom_settings	.optionButtonCustomRequired	.optionsSlotPanelHost {
+.player_has_host_privileges.phase_option_selection.disallow_custom_settings
+	.optionButtonCustomRequired
+	.optionsSlotPanelHost {
 	visibility: collapse;
 }
 
@@ -3521,7 +3530,9 @@ Button:enabled:hover {
 	visibility: collapse;
 }
 
-.player_has_host_privileges.phase_option_selection.disallow_custom_settings	.optionButtonCustomRequired	.optionsSlotPanelSlave {
+.player_has_host_privileges.phase_option_selection.disallow_custom_settings
+	.optionButtonCustomRequired
+	.optionsSlotPanelSlave {
 	visibility: visible;
 }
 

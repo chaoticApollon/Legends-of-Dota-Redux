@@ -180,9 +180,6 @@ var waitingForPrecache = true;
 var isPremiumPlayer = false;
 GameUI.CustomUIConfig().isPremiumPlayer = false;
 
-// Save code timer
-var saveSCTimer = false;
-
 // Auto Load Switch
 var autoloaded = false;
 
@@ -1379,7 +1376,7 @@ function buildHeroList() {
 		if (Game.IsInToolsMode() && autoloaded == false) {
 			autoloaded = true;
 			Game.SetTeamSelectionLocked(true);
-			LoadOptions();
+			LoadOptions(true);
 		}
 	}
 
@@ -2125,7 +2122,9 @@ function OnHeroTabShown(tabName) {
 					// Check each part
 					for (var i = 0; i < searchParts.length; ++i) {
 						if (
-							$.Localize("#" + heroName).toLowerCase().indexOf(searchParts[i]) == -1 &&
+							$.Localize("#" + heroName)
+								.toLowerCase()
+								.indexOf(searchParts[i]) == -1 &&
 							heroName.indexOf(searchParts[i]) == -1
 						) {
 							shouldShow = false;
@@ -4638,7 +4637,11 @@ function generateFormattedHeroStatsString(heroName, info) {
 		heroStats += seperator;
 		heroStats += heroStatsLine("heroStats_strength", info.AttributeBaseStrength + " + " + strGain, strColor);
 		heroStats += heroStatsLine("heroStats_agility", info.AttributeBaseAgility + " + " + agiGain, agiColor);
-		heroStats += heroStatsLine("heroStats_intelligence", info.AttributeBaseIntelligence + " + " + intGain, intColor);
+		heroStats += heroStatsLine(
+			"heroStats_intelligence",
+			info.AttributeBaseIntelligence + " + " + intGain,
+			intColor,
+		);
 		heroStats += "<br>";
 
 		heroStats += heroStatsLine("heroStats_attributes_starting", startingAttributes, "F9891A");
@@ -4698,8 +4701,8 @@ function generateFormattedHeroStatsString(heroName, info) {
 		heroStats += heroStatsLine(
 			"heroStats_SpecialBonus" + i,
 			GameUI.SetupDOTATalentNameLabel(L1, specialGroup["1"]) + // $.Localize("#" + specialGroup["1"]) + // "DOTA_Tooltip_ability_" +
-			$.Localize("#" + "heroStats_or") +
-			GameUI.SetupDOTATalentNameLabel(L2, specialGroup["2"]), // $.Localize("#" + specialGroup["2"]), // "DOTA_Tooltip_ability_" +
+				$.Localize("#" + "heroStats_or") +
+				GameUI.SetupDOTATalentNameLabel(L2, specialGroup["2"]), // $.Localize("#" + specialGroup["2"]), // "DOTA_Tooltip_ability_" +
 			"7FABF1",
 			"FFFFFF",
 		);
@@ -4855,10 +4858,7 @@ function OnPhaseChanged(table_name, key, data) {
 
 			// Message for players selecting skills
 			if (currentPhase == PHASE_SELECTION) {
-				$("#newAbilitiesPanel").SetHasClass(
-					"GoldBonusEnabled",
-					false,
-				);
+				$("#newAbilitiesPanel").SetHasClass("GoldBonusEnabled", false);
 
 				// Enable tabs
 				$("#tabsSelector").visible = true;
@@ -5009,10 +5009,10 @@ function OnPhaseChanged(table_name, key, data) {
 			break;
 
 		//case "patrons":
-			//GameUI.CustomUIConfig().patrons = data;
-			//$("#thankyouButton").visible = isPatron();
-			//$("#patreonButton").visible = isPatron() == false;
-			//break;
+		//GameUI.CustomUIConfig().patrons = data;
+		//$("#thankyouButton").visible = isPatron();
+		//$("#patreonButton").visible = isPatron() == false;
+		//break;
 
 		// case 'patreon_features':
 		//     GameUI.CustomUIConfig().patreon_features = data;
@@ -5656,41 +5656,326 @@ function loadPlayerBans() {
 	GameEvents.SendCustomGameEventToServer("lodLoadBans", {});
 }
 
-function SaveOptions() {
-	if (saveSCTimer) return true;
-	saveSCTimer = true;
-	$("#importAndExportSaveButton").SetHasClass("disableButtonHalf", true);
-	$.Schedule(30.0, function () {
-		saveSCTimer = false;
-		$("#importAndExportSaveButton").SetHasClass("disableButtonHalf", false);
-	});
-
-	GameEvents.SendCustomGameEventToServer("stats_client_options_save", { content: JSON.stringify(optionValueList) });
-	// addNotification({ text: "importAndExport_success_save" });
+function escapeKVString(str) {
+	return String(str)
+		.replace(/\\/g, "\\\\")
+		.replace(/"/g, '\\"')
+		.replace(/[\r\n]+/g, " ");
 }
 
-function LoadOptions() {
-	GameEvents.SendCustomGameEventToServer("stats_client_options_load", {});
+function serializeOptionsToKV(optionsObj) {
+	var keys = Object.keys(optionsObj || {}).sort();
+	var lines = ['"LodSavedOptions"', "{"];
+
+	for (var i = 0; i < keys.length; i++) {
+		var key = keys[i];
+		var val = optionsObj[key];
+		if (val === undefined || val === null || typeof val === "function") continue;
+
+		if (Array.isArray(val)) {
+			if (val.length === 0) continue;
+			lines.push('\t"' + escapeKVString(key) + '"');
+			lines.push("\t{");
+			for (var j = 0; j < val.length; j++) {
+				if (val[j] === undefined || val[j] === null) continue;
+				lines.push('\t\t"' + (j + 1) + '" "' + escapeKVString(val[j]) + '"');
+			}
+			lines.push("\t}");
+		} else if (typeof val === "object") {
+			var subKeys = Object.keys(val).sort();
+			if (subKeys.length === 0) continue;
+			lines.push('\t"' + escapeKVString(key) + '"');
+			lines.push("\t{");
+			for (var k = 0; k < subKeys.length; k++) {
+				var subKey = subKeys[k];
+				if (val[subKey] === undefined || val[subKey] === null) continue;
+				lines.push('\t\t"' + escapeKVString(subKey) + '" "' + escapeKVString(val[subKey]) + '"');
+			}
+			lines.push("\t}");
+		} else {
+			lines.push('\t"' + escapeKVString(key) + '" "' + escapeKVString(val) + '"');
+		}
+	}
+
+	lines.push("}");
+	return lines.join("\n");
 }
 
-GameEvents.Subscribe("lodLoadOptions", LoadOptionsHandler);
-function LoadOptionsHandler(data) {
-	var content = JSON.parse(data.content);
-	if (content.lodOptionGamemode) setOption("lodOptionGamemode", content.lodOptionGamemode);
-	if (content.lodDisabledItems) LoadDisabledItems(content.lodDisabledItems);
+function parseKVScalar(str) {
+	if (/^-?\d+(\.\d+)?$/.test(str)) {
+		return Number(str);
+	}
+	if (str === "true") return true;
+	if (str === "false") return false;
+	return str;
+}
+
+function parseKVOptions(rawText) {
+	var tokens = [];
+	var i = 0;
+	var len = rawText.length;
+
+	while (i < len) {
+		var ch = rawText[i];
+
+		if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+			i++;
+			continue;
+		}
+
+		if (ch === "/" && i + 1 < len && rawText[i + 1] === "/") {
+			i += 2;
+			while (i < len && rawText[i] !== "\n") {
+				i++;
+			}
+			continue;
+		}
+
+		if (ch === "{" || ch === "}") {
+			tokens.push({ type: ch });
+			i++;
+			continue;
+		}
+
+		if (ch === '"') {
+			i++;
+			var str = "";
+			var closed = false;
+			while (i < len) {
+				var c = rawText[i];
+				if (c === "\\") {
+					if (i + 1 < len) {
+						var next = rawText[i + 1];
+						if (next === '"' || next === "\\") {
+							str += next;
+							i += 2;
+							continue;
+						}
+					}
+					str += c;
+					i++;
+				} else if (c === '"') {
+					closed = true;
+					i++;
+					break;
+				} else {
+					str += c;
+					i++;
+				}
+			}
+			if (!closed) return null;
+			tokens.push({ type: "str", value: str });
+			continue;
+		}
+
+		var bare = "";
+		while (i < len) {
+			var bc = rawText[i];
+			if (bc === " " || bc === "\t" || bc === "\r" || bc === "\n" || bc === "{" || bc === "}" || bc === '"') {
+				break;
+			}
+			bare += bc;
+			i++;
+		}
+		tokens.push({ type: "str", value: bare });
+	}
+
+	if (tokens.length === 0) return null;
+
+	var pos = 0;
+	function parseBlock(isRoot) {
+		var obj = {};
+		while (pos < tokens.length) {
+			var tok = tokens[pos];
+			if (tok.type === "}") {
+				if (isRoot) return null;
+				pos++;
+				return obj;
+			}
+			if (tok.type !== "str") return null;
+			var key = tok.value;
+			pos++;
+			if (pos >= tokens.length) return null;
+
+			var valTok = tokens[pos];
+			if (valTok.type === "{") {
+				pos++;
+				var nested = parseBlock(false);
+				if (!nested) return null;
+				obj[key] = nested;
+			} else if (valTok.type === "str") {
+				pos++;
+				obj[key] = parseKVScalar(valTok.value);
+			} else {
+				return null;
+			}
+		}
+		return isRoot ? obj : null;
+	}
+
+	var parsed = parseBlock(true);
+	if (!parsed) return null;
+
+	var rootKeys = Object.keys(parsed);
+	if (
+		rootKeys.length === 1 &&
+		rootKeys[0] === "LodSavedOptions" &&
+		typeof parsed.LodSavedOptions === "object" &&
+		parsed.LodSavedOptions !== null
+	) {
+		parsed = parsed.LodSavedOptions;
+	}
+
+	if (
+		parsed.lodDisabledItems &&
+		typeof parsed.lodDisabledItems === "object" &&
+		!Array.isArray(parsed.lodDisabledItems)
+	) {
+		var itemKeys = Object.keys(parsed.lodDisabledItems).sort(function (a, b) {
+			return Number(a) - Number(b);
+		});
+		var itemsArr = [];
+		for (var idx = 0; idx < itemKeys.length; idx++) {
+			itemsArr.push(String(parsed.lodDisabledItems[itemKeys[idx]]));
+		}
+		parsed.lodDisabledItems = itemsArr;
+	}
+
+	if (Object.keys(parsed).length === 0) return null;
+	return parsed;
+}
+
+function parseOptionsText(rawText) {
+	if (!rawText || typeof rawText !== "string") return null;
+	var trimmed = rawText.trim();
+	if (trimmed.length === 0) return null;
+
+	if (trimmed[0] === "{") {
+		try {
+			var parsedJson = JSON.parse(trimmed);
+			if (parsedJson && typeof parsedJson === "object" && !Array.isArray(parsedJson)) {
+				return parsedJson;
+			}
+			return null;
+		} catch (e) {
+			return null;
+		}
+	}
+
+	return parseKVOptions(trimmed);
+}
+
+function applyLoadedOptions(content) {
+	if (!content || typeof content !== "object" || Array.isArray(content)) {
+		addNotification({ text: "importAndExport_error", sort: "lodDanger" });
+		return;
+	}
 
 	var changed = false;
+
+	if (content.lodOptionGamemode !== undefined) {
+		if (optionValueList["lodOptionGamemode"] != content.lodOptionGamemode) {
+			changed = true;
+		}
+		setOption("lodOptionGamemode", content.lodOptionGamemode);
+	}
+
+	if (content.lodDisabledItems) {
+		var disabledItems = content.lodDisabledItems;
+		if (!Array.isArray(disabledItems) && typeof disabledItems === "object") {
+			disabledItems = Object.keys(disabledItems)
+				.sort(function (a, b) {
+					return Number(a) - Number(b);
+				})
+				.map(function (k) {
+					return disabledItems[k];
+				});
+		}
+		if (Array.isArray(disabledItems) && disabledItems.length > 0) {
+			LoadDisabledItems(disabledItems);
+			changed = true;
+		}
+	}
+
 	for (var key in content) {
+		if (!Object.prototype.hasOwnProperty.call(content, key)) continue;
 		if (key === "lodOptionGamemode" || key === "lodDisabledItems") continue;
-		setOption(key, content[key]);
 
 		if (optionValueList[key] != content[key]) {
 			changed = true;
 		}
+		setOption(key, content[key]);
 	}
+
 	addNotification({ text: changed ? "importAndExport_success" : "importAndExport_no_changes" });
-	if (content.lodOptionCommonDraftAbilities)
+
+	if (content.lodOptionCommonDraftAbilities !== undefined) {
 		setOption("lodOptionCommonDraftAbilities", content.lodOptionCommonDraftAbilities);
+	}
+}
+
+function SaveOptions() {
+	var shopPanel = $("#option_panel_items_shop");
+	if (shopPanel && shopPanel.FindChildrenWithClassTraverse("SmallItemPanel").length > 0) {
+		SaveDisabledItems();
+	}
+
+	var kvText = serializeOptionsToKV(optionValueList);
+	var entry = $("#importAndExportEntry");
+	if (entry) {
+		entry.text = kvText;
+	}
+
+	try {
+		$.DispatchEvent("CopyStringToClipboard", kvText, null);
+	} catch (e) {
+		try {
+			$.DispatchEvent("CopyStringToClipboard", kvText, "");
+		} catch (e2) {
+			$.Msg("[LoD] CopyStringToClipboard failed: " + e2);
+		}
+	}
+	$.Msg(
+		"[LoD] Saved options (paste into dota 2 beta\\game\\dota\\scripts\\vscripts\\lod_saved_options.txt):\n" +
+			kvText,
+	);
+	addNotification({ text: "importAndExport_success_save", sort: "lodSuccess", duration: 10 });
+}
+
+function LoadOptions(isSilent) {
+	var entry = $("#importAndExportEntry");
+	var rawText = entry ? entry.text.trim() : "";
+
+	if (!isSilent && rawText.length > 0) {
+		var parsed = parseOptionsText(rawText);
+		if (parsed) {
+			applyLoadedOptions(parsed);
+			entry.text = "";
+		} else {
+			addNotification({ text: "importAndExport_error", sort: "lodDanger" });
+		}
+		return;
+	}
+
+	GameEvents.SendCustomGameEventToServer("stats_client_options_load", { silent: isSilent ? 1 : 0 });
+}
+
+GameEvents.Subscribe("lodLoadOptions", LoadOptionsHandler);
+function LoadOptionsHandler(data) {
+	if (!data || !data.content) {
+		addNotification({ text: "importAndExport_error", sort: "lodDanger" });
+		return;
+	}
+
+	var content;
+	try {
+		content = JSON.parse(data.content);
+	} catch (e) {
+		addNotification({ text: "importAndExport_error", sort: "lodDanger" });
+		return;
+	}
+
+	applyLoadedOptions(content);
 }
 
 function addVotingOption(name) {
@@ -5992,13 +6277,13 @@ function getAbilityGlobalPickPopularity(ability) {
 		LoadBuilds();
 	});
 
-	GameEvents.Subscribe("lodReceiveBuilds", function(data) {
+	GameEvents.Subscribe("lodReceiveBuilds", function (data) {
 		var builds = Object.values(data);
 
 		var cont = $pickingPhaseRecommendedBuildContainer();
 
-		if(builds && builds.length > 0) {
-			for(var i = 0; i < builds.length; i++) {
+		if (builds && builds.length > 0) {
+			for (var i = 0; i < builds.length; i++) {
 				addRecommendedBuild(cont[0], builds[i]);
 			}
 
@@ -6006,16 +6291,16 @@ function getAbilityGlobalPickPopularity(ability) {
 		}
 
 		$("#buildLoadingIndicator").visible = false;
- 		cont[0].GetParent().visible = true;
+		cont[0].GetParent().visible = true;
 	});
 
-	GameEvents.Subscribe("lodReceiveFavoriteBuilds", function(data) {
+	GameEvents.Subscribe("lodReceiveFavoriteBuilds", function (data) {
 		var con = $pickingPhaseRecommendedBuildContainer()[0];
 		var favs = Object.values(data);
-		$.Each(con.Children(), function(child) {
+		$.Each(con.Children(), function (child) {
 			child.setFavorite(favs.indexOf(child.buildID) !== -1);
 		});
-	})
+	});
 
 	GameEvents.Subscribe("lodConnectAbilityUsageData", function (data) {
 		AbilityUsageData = data;

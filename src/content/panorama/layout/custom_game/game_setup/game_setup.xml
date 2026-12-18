@@ -446,6 +446,7 @@
                                         </Panel>
                                     </Panel>
                                     <Panel id="importAndExportEntryRoot">
+                                        <TextEntry id="importAndExportEntry" maxchars="16384" placeholder="#importAndExport_placeholder" />
                                         <Button id="importAndExportSaveButton" class="importAndExportButton" onactivate="SaveOptions()">
                                             <Label text="#importAndExport_save" />
                                         </Button>
@@ -838,7 +839,7 @@
 											</Panel>
 											<Panel id="pickingPhaseSelectedHeroImageCon" class="no_hero_selected">
 												<DOTAHeroImage id="pickingPhaseSelectedHeroImage" class="pickingPhaseSelectedHeroImage" heroname="" heroimagestyle="landscape"/>
-												<Image id="pickingPhaseSelectedHeroImageNone" class="pickingPhaseSelectedHeroImage" src="file://{images}/heroes/npc_dota_hero_default.png" />
+												<Image id="pickingPhaseSelectedHeroImageNone" class="pickingPhaseSelectedHeroImage" src="s2r://panorama/images/heroes/npc_dota_hero_default_png.vtex" />
 												<Label id="pickingPhaseSelectedHeroText" text="Random" />
 
 											</Panel>

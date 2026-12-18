@@ -9,6 +9,7 @@ StatsClient.AbilityData = StatsClient.AbilityData or {}
 StatsClient.PlayerBans = StatsClient.PlayerBans or {}
 
 StatsClient.AuthKey = LoadKeyValues('scripts/kv/stats_client.kv').AuthKey
+StatsClient.LocalOptionsPath = "scripts/vscripts/lod_saved_options.txt"
 -- Change to true if you have local server running, so contributors without local server can see some things
 StatsClient.Debug = IsInToolsMode()
 StatsClient.ServerAddress = StatsClient.Debug and "http://localhost:8080/" or "https://darkoniusxngserver.onrender.com/"
@@ -157,33 +158,91 @@ function StatsClient:SetFavoriteSkillBuild(args)
     })
 end
 
+function StatsClient:LoadLocalOptionsTable()
+	local saved = LoadKeyValues(StatsClient.LocalOptionsPath)
+	if not saved or type(saved) ~= "table" then
+		return nil
+	end
+
+	if type(saved.LodSavedOptions) == "table" then
+		saved = saved.LodSavedOptions
+	end
+
+	if next(saved) == nil then
+		return nil
+	end
+
+	local result = {}
+	for k, v in pairs(saved) do
+		if k == "lodDisabledItems" and type(v) == "table" then
+			local numericKeys = {}
+			local otherKeys = {}
+			for itemKey, itemVal in pairs(v) do
+				local numKey = tonumber(itemKey)
+				if numKey then
+					table.insert(numericKeys, numKey)
+				else
+					table.insert(otherKeys, tostring(itemKey))
+				end
+			end
+			table.sort(numericKeys)
+			table.sort(otherKeys)
+
+			local items = {}
+			for _, numKey in ipairs(numericKeys) do
+				local val = v[numKey] ~= nil and v[numKey] or v[tostring(numKey)]
+				if val ~= nil then
+					table.insert(items, tostring(val))
+				end
+			end
+			for _, otherKey in ipairs(otherKeys) do
+				if v[otherKey] ~= nil then
+					table.insert(items, tostring(v[otherKey]))
+				end
+			end
+
+			if #items > 0 then
+				result.lodDisabledItems = items
+			end
+		else
+			result[k] = v
+		end
+	end
+
+	if next(result) == nil then
+		return nil
+	end
+
+	return result
+end
+
 function StatsClient:SaveOptions(args)
-	StatsClient:Send(
-		"saveOptions",
-		{
-			steamID = PlayerResource:GetRealSteamID(args.PlayerID),
-			content = args.content
-		},
-		function()
-			local player = PlayerResource:GetPlayer(args.PlayerID)
-			CustomGameEventManager:Send_ServerToPlayer(player, "lodNotification", { text = 'importAndExport_success_save' })
-		end,
-		0
-	)
+	print("[StatsClient] Local save requested. Paste the copied settings into: dota 2 beta\\game\\dota\\scripts\\vscripts\\lod_saved_options.txt")
+	if args and args.content then
+		print(tostring(args.content))
+	end
 end
 
 function StatsClient:LoadOptions(args)
-	StatsClient:Send(
-		"loadOptions",
-		{
-			steamID = PlayerResource:GetRealSteamID(args.PlayerID)
-		},
-		function(response)
-			local player = PlayerResource:GetPlayer(args.PlayerID)
-			CustomGameEventManager:Send_ServerToPlayer(player, "lodLoadOptions", { content = response.content })
-		end,
-		0
-	)
+	if not args or args.PlayerID == nil then
+		return
+	end
+
+	local player = PlayerResource:GetPlayer(args.PlayerID)
+	if not player then
+		return
+	end
+
+	local saved = StatsClient:LoadLocalOptionsTable()
+	if saved then
+		local encoded = (json and json.encode(saved)) or JSON:encode(saved)
+		CustomGameEventManager:Send_ServerToPlayer(player, "lodLoadOptions", { content = encoded })
+	elseif not (args.silent == 1 or args.silent == true) then
+		CustomGameEventManager:Send_ServerToPlayer(player, "lodNotification", {
+			text = "importAndExport_file_not_found",
+			sort = "lodDanger"
+		})
+	end
 end
 
 function StatsClient:SendAbilityUsageData()
