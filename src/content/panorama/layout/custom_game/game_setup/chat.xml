@@ -47,8 +47,8 @@
 				<Label id="channelName" />
 				<TextEntry id="chatInput" multiline="false" textmode="normal" oninputsubmit="say()">
 				</TextEntry>
-				<Image id="votingsButton" class="chatButton" src="file://{images}/control_icons/friends.png" onactivate="showVotings()" />
-				<Image id="emoticonPickerButton" class="chatButton" src="file://{images}/control_icons/emoticon_icon.psd" onactivate="showEmoticonPicker()" />
+				<Image id="votingsButton" class="chatButton" src="s2r://panorama/images/control_icons/friends_png.vtex" onactivate="showVotings()" />
+				<Image id="emoticonPickerButton" class="chatButton" src="s2r://panorama/images/control_icons/emoticon_icon_psd.vtex" onactivate="showEmoticonPicker()" />
 			</Panel>
 		</Panel>
 		<Panel class="overlayPanel" hittest="false">

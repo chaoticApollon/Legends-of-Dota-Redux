@@ -12,9 +12,9 @@
                 <Label class="lodPlayerReadyText" text="Ready" />
             </Panel>
             <Panel id="playerHeroImageContainer">
-                <DOTAHeroImage id="playerHeroImage" class="playerHeroImageTop" src="file://{images}/heroes/npc_dota_hero_default.png" />
-                <Image id="playerNoHeroSelected" class="playerHeroImageTop" src="file://{images}/heroes/npc_dota_hero_default.png" />
-                <Image id="playerAttribute" src="file://{images}/primary_attribute_icons/primary_attribute_icon_strength.psd" class="doNotShow" />
+                <DOTAHeroImage id="playerHeroImage" class="playerHeroImageTop" src="s2r://panorama/images/heroes/npc_dota_hero_default_png.vtex" />
+                <Image id="playerNoHeroSelected" class="playerHeroImageTop" src="s2r://panorama/images/heroes/npc_dota_hero_default_png.vtex" />
+                <Image id="playerAttribute" src="s2r://panorama/images/primary_attribute_icons/primary_attribute_icon_strength_psd.vtex" class="doNotShow" />
                 <Label class="lodPlayerReadyText" text="Ready" />
             </Panel>
 

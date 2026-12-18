@@ -22,7 +22,7 @@
                 <Panel class="recommendedBuildHolder">
                     <Panel class="recommendedHeroImageCon">
                         <DOTAHeroImage id="recommendedHeroImage" />
-                        <Image id="recommendedAttribute" src="file://{images}/primary_attribute_icons/primary_attribute_icon_strength.psd" />
+                        <Image id="recommendedAttribute" src="s2r://panorama/images/primary_attribute_icons/primary_attribute_icon_strength_psd.vtex" />
                     </Panel>
                     <Panel id="recommendedSkillContainer">
                         <DOTAAbilityImage id="recommendedSkill1" abilityname="life_stealer_empty_1">
